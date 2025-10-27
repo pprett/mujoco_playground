@@ -19,9 +19,10 @@ Adapted from motion_imitation: https://github.com/erwincoumans/motion_imitation/
 """
 import threading
 import time
-
+import rich
 import hid
 import numpy as np
+import pyspacemouse
 
 
 def _interpolate(value, old_max, new_scale, deadzone=0.01):
@@ -36,11 +37,11 @@ class Gamepad:
 
   def __init__(
       self,
-      vendor_id=0x046D,
-      product_id=0xC219,
+      vendor_id=1133,
+      product_id=50731,
       vel_scale_x=0.4,
       vel_scale_y=0.4,
-      vel_scale_rot=1.0,
+      vel_scale_rot=.4,
   ):
     self._vendor_id = vendor_id
     self._product_id = product_id
@@ -60,13 +61,11 @@ class Gamepad:
 
   def _connect_device(self):
     try:
-      self._device = hid.device()
-      self._device.open(self._vendor_id, self._product_id)
-      self._device.set_nonblocking(True)
+      self._mouse = pyspacemouse.open()  # type: ignore
+      
       print(
           "Connected to"
-          f" {self._device.get_manufacturer_string()} "
-          f"{self._device.get_product_string()}"
+          f" {self._mouse}"
       )
       return True
     except (hid.HIDException, OSError) as e:
@@ -80,25 +79,28 @@ class Gamepad:
 
     while self.is_running:
       try:
-        data = self._device.read(64)
-        if data:
-          self.update_command(data)
+        state = self._mouse.read()
+        if state:
+          self.update_command(state)
       except (hid.HIDException, OSError) as e:
         print(f"Error reading from device: {e}")
 
-    self._device.close()
+  def update_command(self, state):
+    #rich.print(state)
 
-  def update_command(self, data):
-    left_x = -(data[1] - 128) / 128.0
-    left_y = -(data[2] - 128) / 128.0
-    right_x = -(data[3] - 128) / 128.0
+    # flip x and y axis
+    self.vx = _interpolate(state.y, 1.0, self._vel_scale_y)
+    self.vy = _interpolate(-state.x, 1.0, self._vel_scale_x)
 
-    self.vx = _interpolate(left_y, 1.0, self._vel_scale_x)
-    self.vy = _interpolate(left_x, 1.0, self._vel_scale_y)
-    self.wz = _interpolate(right_x, 1.0, self._vel_scale_rot)
+    # invert yaw
+    self.wz = _interpolate(-state.yaw, 1.0, self._vel_scale_rot)
 
   def get_command(self):
-    return np.array([self.vx, self.vy, self.wz])
+    return np.array([self.vx, 
+                     self.vy, 
+                     self.wz
+                     ])
+    #return np.array([0, 0, 0])
 
   def stop(self):
     self.is_running = False

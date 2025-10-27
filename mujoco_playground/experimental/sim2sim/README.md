@@ -17,10 +17,10 @@ python play_go1_joystick.py
 We'll need 2 additional dependencies:
 
 1. `onnxruntime` for running the ONNX model.
-2. `hidapi` for reading the joystick.
+2. `pyspacemouse` for reading the 3D mouse (instead of joystick).
 
 ```bash
-uv pip install onnxruntime hidapi
+uv pip install onnxruntime hidapi pyspacemouse
 ```
 
 On macOS, you'll need to install `hidapi` with brew and correctly set the `DYLD_LIBRARY_PATH` environment variable.
@@ -31,6 +31,10 @@ export DYLD_LIBRARY_PATH=/opt/homebrew/Cellar/hidapi/0.14.0/lib:$DYLD_LIBRARY_PA
 ```
 
 ## Joystick
+
+The original code used the Logitech G F710 Gampad (see below). Instead I switched to a 3d mouse via pyspacemouse. 
+
+### Old Joystick
 
 We use a Logitech G F710 Wireless Gamepad in this example. You can buy one on [Amazon](https://www.amazon.com/Logitech-Wireless-Nano-Receiver-Controller-Vibration/dp/B0041RR0TW) for $40. In principle, you can use any joystick of your choice, but you'll need to modify `gamepad_reader.py` to support it.
 

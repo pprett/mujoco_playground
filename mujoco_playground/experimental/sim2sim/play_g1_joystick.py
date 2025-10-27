@@ -38,10 +38,11 @@ class OnnxController:
       ctrl_dt: float,
       n_substeps: int,
       action_scale: float = 0.5,
-      vel_scale_x: float = 1.0,
-      vel_scale_y: float = 1.0,
-      vel_scale_rot: float = 1.0,
+      vel_scale_x: float = 1,
+      vel_scale_y: float = 1,
+      vel_scale_rot: float = 1,
   ):
+
     self._output_names = ["continuous_actions"]
     self._policy = rt.InferenceSession(
         policy_path, providers=["CPUExecutionProvider"]
@@ -114,14 +115,14 @@ def load_callback(model=None, data=None):
   model.opt.timestep = sim_dt
 
   policy = OnnxController(
-      policy_path=(_ONNX_DIR / "g1_policy.onnx").as_posix(),
+      policy_path=(_ONNX_DIR / ".." / ".." / "bh_policy.onnx").as_posix(),
       default_angles=np.array(model.keyframe("knees_bent").qpos[7:]),
       ctrl_dt=ctrl_dt,
       n_substeps=n_substeps,
       action_scale=0.5,
-      vel_scale_x=1.5,
+      vel_scale_x=1.0,
       vel_scale_y=0.8,
-      vel_scale_rot=2 * np.pi,
+      vel_scale_rot=2.0,
   )
 
   mujoco.set_mjcb_control(policy.get_control)
